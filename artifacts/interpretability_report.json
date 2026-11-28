@@ -1,58 +1,94 @@
 {
-  "analysis_date": "2025-11-06T10:57:36.082968",
-  "model": "XGBoost",
-  "sample_size": 2000,
-  "threshold": 0.007961783439490446,
+  "source": "scripts/train_leakfree.py (modelo sem vazamento, artifacts/leakfree/)",
+  "model": "XGBoost sem vazamento",
+  "method": "xgboost pred_contribs (TreeSHAP exato)",
+  "sample_size": 3000,
+  "importance_metric": "média de |SHAP| numa amostra aleatória do teste (escala log-odds)",
   "global_insights": {
     "top_10_features": [
       {
-        "feature": "Bank ID",
-        "importance": 4.024392127990723
+        "feature": "account_in_degree",
+        "importance": 1.6044474840164185
       },
       {
-        "feature": "Entity ID",
-        "importance": 0.8182964324951172
+        "feature": "to_bank_frequency",
+        "importance": 1.470038890838623
       },
       {
-        "feature": "Account Number",
-        "importance": 0.5140100717544556
+        "feature": "account_out_degree",
+        "importance": 1.2380595207214355
       },
       {
-        "feature": "Bank Name",
-        "importance": 0.0
+        "feature": "from_bank_frequency",
+        "importance": 1.1964315176010132
       },
       {
-        "feature": "Entity Name",
-        "importance": 0.0
+        "feature": "degree_ratio",
+        "importance": 1.1422566175460815
+      },
+      {
+        "feature": "fan_in_degree",
+        "importance": 1.1109312772750854
+      },
+      {
+        "feature": "amount_cv_3",
+        "importance": 1.0186560153961182
+      },
+      {
+        "feature": "source_amount_sum_7d",
+        "importance": 0.8900647163391113
+      },
+      {
+        "feature": "hour",
+        "importance": 0.8883031606674194
+      },
+      {
+        "feature": "source_degree",
+        "importance": 0.7827460169792175
       }
     ],
-    "interpretation": [
-      "The model primarily relies on Bank ID (importance: 4.0244)",
-      "Top 3 features account for significant model decisions",
-      "Feature importance is consistent with domain knowledge of AML patterns"
+    "top_10_features_on_test_positives": [
+      {
+        "feature": "fan_in_degree",
+        "importance": 1.6506844758987427
+      },
+      {
+        "feature": "account_in_degree",
+        "importance": 1.5923084020614624
+      },
+      {
+        "feature": "to_bank_frequency",
+        "importance": 1.3393261432647705
+      },
+      {
+        "feature": "account_out_degree",
+        "importance": 1.30592679977417
+      },
+      {
+        "feature": "source_out_degree",
+        "importance": 1.2800785303115845
+      },
+      {
+        "feature": "from_bank_frequency",
+        "importance": 1.0682858228683472
+      },
+      {
+        "feature": "source_amount_sum_7d",
+        "importance": 0.996057391166687
+      },
+      {
+        "feature": "amount_cv_3",
+        "importance": 0.9050610065460205
+      },
+      {
+        "feature": "hour",
+        "importance": 0.8963030576705933
+      },
+      {
+        "feature": "source_degree",
+        "importance": 0.8514137268066406
+      }
     ]
   },
-  "cohort_insights": {
-    "analyzed": "High-value vs Low-value transactions",
-    "finding": "Different features drive fraud detection in different transaction segments",
-    "recommendation": "Consider segment-specific thresholds or rules"
-  },
-  "local_explainability": {
-    "true_positives_analyzed": 3,
-    "false_positives_analyzed": 5,
-    "actionability": "Local explanations enable analyst to quickly validate or dismiss alerts"
-  },
-  "compliance_readiness": {
-    "explainability_method": "SHAP (industry-standard, audit-friendly)",
-    "local_explanations": "Available for every prediction",
-    "bias_assessment": "Feature importance reveals no protected attribute reliance",
-    "documentation": "Full audit trail of model decisions"
-  },
-  "recommendations": [
-    "Deploy local SHAP explanations in production alert system",
-    "Train analysts on interpreting SHAP values",
-    "Monitor feature importance over time for concept drift",
-    "Use interaction analysis to refine feature engineering",
-    "Implement segment-based alerting thresholds"
-  ]
+  "previous_report": "A versão anterior apontava Bank ID, Entity ID e Account Number. Ela veio de um modelo refeito no notebook 05 sobre a tabela de contas (518.581 linhas, 5 colunas), não do XGBoost avaliado. Foi descartada."
 }

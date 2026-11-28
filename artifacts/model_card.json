@@ -1,60 +1,185 @@
 {
-  "model_overview": {
-    "name": "AML Detection - XGBoost",
-    "version": "2.1",
-    "type": "Classificador binário XGBoost (modelo único)",
-    "task": "Marcar transações com suspeita de lavagem de dinheiro",
-    "dataset": "IBM AML HI-Small, 5.078.336 transações (dados sintéticos)",
-    "license": "Apache-2.0"
+ "model_overview": {
+  "name": "AML Detection - XGBoost sem vazamento",
+  "version": "3.0",
+  "type": "Classificador binário XGBoost (modelo único) + calibração isotônica",
+  "task": "Marcar transações com suspeita de lavagem de dinheiro",
+  "dataset": "IBM AML HI-Small, 5.078.336 transações (dados sintéticos)",
+  "license": "Apache-2.0"
+ },
+ "source_of_truth": {
+  "predictions": "artifacts/leakfree/test_predictions.csv.gz",
+  "metrics": "artifacts/leakfree/metrics.json (variante 'safe')",
+  "code": "scripts/train_leakfree.py e src/features/leakage_safe.py",
+  "check": "python scripts/recompute_metrics.py recalcula as métricas a partir das previsões e compara com o JSON.",
+  "rule": "Todos os números deste model card e do README podem ser recalculados a partir das previsões salvas."
+ },
+ "data_split": {
+  "method": "temporal 70/10/20",
+  "description": "Treino = 70% mais antigos; validação = 10% seguintes (parada antecipada, calibração e limiar); teste = 20% mais recentes, o mesmo corte do modelo anterior.",
+  "train": {
+   "rows": 3554835,
+   "positives": 2856,
+   "positive_rate": 0.0008034128166286199,
+   "first_timestamp": "2022-09-01 00:00:00",
+   "last_timestamp": "2022-09-07 14:55:00"
   },
-  "source_of_truth": {
-    "predictions": "artifacts/tabular_predictions.csv",
-    "metrics": "artifacts/competition_results.json (modelo XGBoost)",
-    "check": "python scripts/recompute_metrics.py recalcula as métricas a partir das previsões e compara com o JSON.",
-    "rule": "Todos os números deste model card e do README podem ser recalculados a partir das previsões salvas."
+  "validation": {
+   "rows": 507833,
+   "positives": 524,
+   "positive_rate": 0.0010318352686808458,
+   "first_timestamp": "2022-09-07 14:55:00",
+   "last_timestamp": "2022-09-08 16:12:00"
   },
-  "data_split": {
-    "method": "temporal 80/20",
-    "description": "As transações mais antigas (80%) treinam o modelo; as mais recentes (20%) ficam para o teste.",
-    "train_size": 4062668,
-    "test_size": 1015668,
-    "test_positives": 1797,
-    "test_positive_rate": 0.0017692789376055956
-  },
-  "hyperparameters": {
-    "n_estimators": 760,
-    "learning_rate": 0.09953644061600488,
-    "max_depth": 12,
-    "subsample": 0.8374513696099152,
-    "colsample_bytree": 0.9487908803055531,
-    "reg_alpha": 0.11098793316786999,
-    "reg_lambda": 4.9478218218206615,
-    "scale_pos_weight": 1200.9727810650888,
-    "objective": "binary:logistic",
-    "eval_metric": "aucpr",
-    "tree_method": "hist",
-    "seed": 42
-  },
-  "performance_test_set": {
-    "primary_metric": "PR-AUC",
-    "why_pr_auc": "A classe positiva é rara (0,18% do teste). A ROC-AUC fica alta mesmo quando a maioria dos alertas é falsa; a PR-AUC mede quantos dos casos marcados são positivos de verdade, em cada nível de cobertura. Um modelo que chuta ao acaso tem PR-AUC perto de 0,0018.",
-    "pr_auc": 0.38884520015606666,
-    "roc_auc": 0.9529073183029011,
-    "precision_at_100": 0.98,
-    "precision_at_500": 0.84,
-    "precision_at_1000": 0.606,
-    "recall_at_5pct_fpr": 0.8102392877017252
-  },
-  "other_artifacts_not_used": {
-    "artifacts/final_evaluation_results.json": "Avaliação de outro XGBoost (n_estimators=200) no mesmo teste: PR-AUC 0,219, ROC-AUC 0,956. As previsões desse modelo não foram salvas e o notebook que gerou o arquivo não está no repositório, então os números não podem ser recalculados.",
-    "previous_model_card": "A versão anterior deste arquivo dizia PR-AUC = 0,5093 (max_depth=6) e descrevia um ensemble. O valor não aparece em nenhum outro artefato e foi removido.",
-    "artifacts/calibration_results.json": "XGBoost calibrado (isotônico), avaliado em 812.535 transações (artifacts/calibrated_predictions.csv), não no teste completo.",
-    "artifacts/gnn_comparison_results.json": "Reprodução própria da arquitetura Multi-GNN (GIN) publicada pela IBM, com F1 = 0,0012. Essa reprodução não funcionou e não serve de referência de comparação.",
-    "models/multignn/outputs/final_metrics.json": "Outra rodada de GNN, com PR-AUC 0,747 em 4.572 nós do grafo. A unidade avaliada (nó) e o conjunto de teste são diferentes do XGBoost (transações), então os números não são comparáveis."
-  },
-  "limitations": [
-    "Uma única divisão temporal de teste; não há medição em produção.",
-    "A base é sintética. O desempenho em dados reais não foi medido.",
-    "A precisão cai com o volume de alertas: 0,98 nos 100 primeiros, 0,84 nos 500, 0,606 nos 1.000."
+  "test": {
+   "rows": 1015668,
+   "positives": 1797,
+   "positive_rate": 0.0017692789376055956,
+   "first_timestamp": "2022-09-08 16:12:00",
+   "last_timestamp": "2022-09-18 16:18:00",
+   "rows_after_sep10": 1108,
+   "positives_after_sep10": 655
+  }
+ },
+ "features": {
+  "count": 38,
+  "list": [
+   "amount",
+   "amount_received",
+   "hour",
+   "source_amount_sum_7d",
+   "source_amount_mean_7d",
+   "source_amount_std_7d",
+   "source_amount_sum_30d",
+   "source_amount_mean_30d",
+   "source_amount_std_30d",
+   "rolling_amount_mean_3",
+   "rolling_amount_std_3",
+   "amount_cv_3",
+   "account_out_degree",
+   "account_degree_centrality",
+   "account_in_degree",
+   "degree_ratio",
+   "source_degree",
+   "source_in_degree",
+   "source_out_degree",
+   "source_degree_centrality",
+   "source_in_degree_centrality",
+   "source_out_degree_centrality",
+   "fan_out_degree",
+   "fan_in_degree",
+   "from_bank_frequency",
+   "to_bank_frequency",
+   "amount_zscore_fan-out",
+   "amount_zscore_cycle",
+   "amount_zscore_gather-scatter",
+   "amount_zscore_stack",
+   "amount_zscore_unknown",
+   "amount_similarity_fan-out",
+   "amount_similarity_cycle",
+   "amount_similarity_gather-scatter",
+   "amount_similarity_stack",
+   "amount_similarity_unknown",
+   "amount_pattern_similarity_max",
+   "amount_pattern_similarity_mean"
+  ],
+  "removed_from_previous_model": [
+   "timestamp",
+   "from_bank",
+   "to_bank",
+   "Bank ID",
+   "Bank ID_to",
+   "hour_pattern_similarity"
+  ],
+  "leakage_rules": [
+   "Contagens de grau e frequência de banco são aprendidas só no treino e aplicadas a validação e teste; conta nova recebe 0.",
+   "Média e desvio dos padrões de lavagem usam só padrões até o fim do treino.",
+   "Janelas de 7/30 dias e das últimas 3 transações só olham o passado da conta.",
+   "Sem timestamp e sem IDs de banco ou conta."
   ]
+ },
+ "hyperparameters": {
+  "learning_rate": 0.09953644061600488,
+  "max_depth": 12,
+  "subsample": 0.8374513696099152,
+  "colsample_bytree": 0.9487908803055531,
+  "reg_alpha": 0.11098793316786999,
+  "reg_lambda": 4.9478218218206615,
+  "objective": "binary:logistic",
+  "eval_metric": "aucpr",
+  "tree_method": "hist",
+  "seed": 42,
+  "nthread": -1,
+  "max_trees": 760,
+  "early_stopping_rounds": 50,
+  "scale_pos_weight": 1243.69012605042,
+  "n_trees_used": 760,
+  "note": "Os mesmos do modelo anterior (achados pelo Optuna com features vazadas). Não foram re-otimizados."
+ },
+ "performance_test_set": {
+  "primary_metric": "PR-AUC",
+  "why_pr_auc": "A classe positiva é rara (0,18% do teste). A ROC-AUC fica alta mesmo quando a maioria dos alertas é falsa; a PR-AUC mede quantos dos casos marcados são positivos de verdade, em cada nível de cobertura. Um modelo que chuta ao acaso tem PR-AUC perto de 0,0018.",
+  "pr_auc": 0.08964567974880869,
+  "roc_auc": 0.8226842457696122,
+  "precision_at_100": 0.81,
+  "precision_at_500": 0.318,
+  "precision_at_1000": 0.201,
+  "recall_at_5pct_fpr": 0.42070116861435725,
+  "without_after_sep10": {
+   "pr_auc": 0.07723751514949781,
+   "roc_auc": 0.8066353393459036,
+   "precision@100": 0.59,
+   "precision@500": 0.212,
+   "recall_at_5pct_fpr": 0.3957968476357268
+  },
+  "validation_pr_auc": 0.14667128118403497
+ },
+ "calibration_and_threshold": {
+  "calibration": {
+   "method": "isotônica, ajustada só na validação",
+   "brier_val_raw": 0.0009445385380540398,
+   "brier_val_calibrated": 0.0009299221409553915,
+   "brier_test_raw": 0.0016932800620241533,
+   "brier_test_calibrated": 0.0016791934976784185
+  },
+  "threshold": {
+   "rule": "minimiza 50 x FP + 5000 x FN, escolhido só na validação",
+   "threshold": 0.011406844481825829
+  },
+  "test_at_threshold": {
+   "threshold": 0.011406844481825829,
+   "alerts": 11139,
+   "true_positives": 440,
+   "false_positives": 10699,
+   "false_negatives": 1357,
+   "precision": 0.0395008528593231,
+   "recall": 0.24485253199777407,
+   "cost": 7319950.0
+  }
+ },
+ "previous_model": {
+  "metrics": "artifacts/competition_results.json e artifacts/tabular_predictions.csv",
+  "pr_auc": 0.3888,
+  "roc_auc": 0.9529,
+  "precision_at_100": 0.98,
+  "precision_at_500": 0.84,
+  "recall_at_5pct_fpr": 0.8102,
+  "status": "Inválido: features com vazamento de dados (ver README, seção 'Vazamento de dados')."
+ },
+ "other_artifacts_not_used": {
+  "artifacts/final_evaluation_results.json": "Avaliação de outro XGBoost (n_estimators=200) no mesmo teste: PR-AUC 0,219, ROC-AUC 0,956. As previsões desse modelo não foram salvas e o notebook que gerou o arquivo não está no repositório, então os números não podem ser recalculados.",
+  "previous_model_card": "A versão anterior deste arquivo dizia PR-AUC = 0,5093 (max_depth=6) e descrevia um ensemble. O valor não aparece em nenhum outro artefato e foi removido.",
+  "artifacts/calibration_results.json": "Calibração e limiar ajustados no próprio teste (notebook 04). Inválido.",
+  "artifacts/gnn_comparison_results.json": "Reprodução própria da arquitetura Multi-GNN (GIN) publicada pela IBM, com F1 = 0,0012. Essa reprodução não funcionou e não serve de referência de comparação.",
+  "models/multignn/outputs/final_metrics.json": "Outra rodada de GNN, com PR-AUC 0,747 em 4.572 nós do grafo. A unidade avaliada (nó) e o conjunto de teste são diferentes do XGBoost (transações), então os números não são comparáveis.",
+  "artifacts/feature_importance_shap.csv e artifacts/shap_plots/": "SHAP de um modelo refeito sobre a tabela de contas (notebook 05), não do XGBoost. Inválido; substituído por artifacts/leakfree/shap_importance.json.",
+  "artifacts/robustness_report.json": "Vazio: os ataques não acharam as features (attacked_features = [])."
+ },
+ "limitations": [
+  "Uma única divisão temporal de teste; não há medição em produção.",
+  "A base é sintética. O desempenho em dados reais não foi medido.",
+  "A PR-AUC cai de 0,147 na validação para 0,090 no teste (0,077 sem a cauda). A causa não foi isolada: a fatia de contas que só aparecem depois do treino é a mesma nos dois (cerca de 6% das lavagens).",
+  "Hiperparâmetros herdados do modelo com vazamento, sem nova busca.",
+  "A API recebe 5 campos e não calcula as 38 features deste modelo; a imagem Docker não traz modelo."
+ ]
 }
