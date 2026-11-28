@@ -9,19 +9,59 @@ A base é a IBM AML HI-Small (dados sintéticos): 5.078.336 transações, das qu
 
 ## Resultado
 
-Os números abaixo vêm das previsões salvas em [`artifacts/tabular_predictions.csv`](artifacts/tabular_predictions.csv) e batem com o XGBoost de [`artifacts/competition_results.json`](artifacts/competition_results.json) (notebook 03). Qualquer pessoa pode recalcular com `scripts/recompute_metrics.py` (ver "Como rodar"). O [model card](artifacts/model_card.json) usa a mesma fonte.
+Os números da versão anterior tinham **vazamento de dados** (data leakage): o modelo usava, nas features, informação do próprio período de teste. A seção [Vazamento de dados](#vazamento-de-dados) explica o que estava errado e como foi medido. A tabela compara as duas versões no **mesmo teste**: as 1.015.668 transações mais recentes, com 1.797 lavagens (0,18%).
 
-O teste é temporal: as transações mais antigas (4.062.668) treinam o modelo e as mais recentes (1.015.668) ficam para o teste. No teste há 1.797 transações de lavagem (0,18%).
+| Métrica no teste | Antes (com vazamento) | Depois (sem vazamento) | O que quer dizer |
+|---|---|---|---|
+| **PR-AUC** | 0,389 | **0,090** | Métrica principal. Resume quantos alertas são lavagem de verdade em cada nível de cobertura. Chutar ao acaso dá 0,0018 (a taxa de lavagem do teste). |
+| ROC-AUC | 0,953 | 0,823 | Mede se o modelo põe lavagem acima de transação normal. Com classe tão rara fica alta mesmo com muitos alertas falsos, por isso não é a principal. |
+| Precisão nos 100 maiores scores | 0,98 | 0,81 | Das 100 transações com score mais alto, 81 eram lavagem. |
+| Precisão nos 500 maiores scores | 0,84 | 0,32 | Nas 500 primeiras, 159 eram lavagem. |
+| Recall com 5% de falso positivo | 0,81 | 0,42 | Marcando 5% das transações legítimas (cerca de 50 mil alertas falsos), o modelo acha 42% da lavagem. |
 
-| Métrica no teste | Valor | O que quer dizer |
-|---|---|---|
-| **PR-AUC** | **0,389** | Métrica principal. Mede quantos alertas são lavagem de verdade em cada nível de cobertura. Um modelo que chuta ao acaso fica perto de 0,0018, a taxa de positivos do teste. |
-| ROC-AUC | 0,953 | Mede se o modelo ordena bem positivos acima de negativos. Com classe tão rara, fica alta mesmo quando a maioria dos alertas é falsa, por isso não é a métrica principal. |
-| Precisão nos 100 maiores scores | 0,98 | Das 100 transações com score mais alto, 98 eram lavagem. |
-| Precisão nos 500 maiores scores | 0,84 | Nas 500 primeiras, 420 eram lavagem. |
-| Recall com 5% de falso positivo | 0,81 | Se a operação aceitar marcar 5% das transações legítimas, o modelo acha 81% da lavagem. No teste, 5% das legítimas são cerca de 50 mil alertas falsos. |
+- **Antes**: previsões salvas em `artifacts/tabular_predictions.csv` (notebook 03).
+- **Depois**: previsões salvas em [`artifacts/leakfree/test_predictions.csv.gz`](artifacts/leakfree/test_predictions.csv.gz) e métricas em [`artifacts/leakfree/metrics.json`](artifacts/leakfree/metrics.json), geradas por `scripts/train_leakfree.py`.
+- As duas colunas saem de `python scripts/recompute_metrics.py`, que recalcula tudo a partir das previsões e falha se algum número não bater com o JSON.
 
-Modelo: XGBoost com `n_estimators=760`, `max_depth=12`, `scale_pos_weight` de cerca de 1.201 (hiperparâmetros completos no model card).
+**Divisão do tempo.** Treino = 70% mais antigos (até 07/09 14h55). Validação = 10% seguintes (até 08/09 16h12): serve para parada antecipada, calibração e escolha do limiar. Teste = 20% mais recentes (até 18/09), o mesmo corte da versão anterior. O teste não é usado para nenhuma escolha.
+
+**Limiar de alerta.** O limiar que minimiza o custo (50 por alerta falso, 5.000 por lavagem perdida, como no notebook 04) foi escolhido na validação: 0,0114 na probabilidade calibrada. No teste ele gera 11.139 alertas, com 440 lavagens (precisão de 4,0%, recall de 24,5%).
+
+**Sem a cauda do teste.** Depois de 10/09 a base tem só 1.108 transações, e 655 delas são lavagem (59%): são continuações de padrões que já tinham começado. Todas caem no teste. Sem essas transações, a PR-AUC fica em 0,268 (antes) e 0,077 (depois). A cauda inflava bastante o número antigo: metade dos 100 maiores scores do modelo antigo estava nela.
+
+Modelo: XGBoost com os mesmos hiperparâmetros da versão anterior (`max_depth=12`, até 760 árvores, `scale_pos_weight` de cerca de 1.244) e 38 features. Detalhes no [model card](artifacts/model_card.json).
+
+## Vazamento de dados
+
+Vazamento é quando o modelo aprende com informação que não existiria no momento de decidir. Aqui, as features do teste "sabiam" o que as contas fariam até o fim da base. Legenda: ✅ provado · 🔶 hipótese · ❓ aberto.
+
+1. ✅ **Contagens com a base inteira.** O arquivo de features (`features_with_patterns.parquet`) vinha de um notebook apagado do repositório (`notebooks/02_FeatureEngineering_e_Pipelines.ipynb`, recuperável com `git show 2b67484^:notebooks/02_FeatureEngineering_e_Pipelines.ipynb`). Ele contava, com treino e teste juntos, quantos destinos e remetentes cada conta tinha (`fan_out_degree`, `fan_in_degree`, `account_out_degree`, `source_degree` e parecidas) e o tamanho de cada banco (`from_bank_frequency`, `to_bank_frequency`). A média e o desvio do valor de cada tipo de padrão de lavagem (`amount_zscore_*`) vinham de `HI-Small_Patterns.txt`, a lista das lavagens, inclusive as do teste. As 10 features mais importantes do modelo antigo (`artifacts/feature_importance.csv`) eram todas dessas contagens.
+2. ✅ **Timestamp e IDs como features.** `timestamp` (convertido em número), `from_bank`, `to_bank`, `Bank ID` e `Bank ID_to` estavam entre as 44 features.
+3. ✅ **SHAP de outro modelo.** O notebook 05 não achou os dados e treinou um modelo novo sobre a tabela de contas (518.581 linhas, 5 colunas). Por isso o relatório apontava `Bank ID`, `Entity ID` e `Account Number`. O SHAP foi refeito sobre o modelo sem vazamento: [`artifacts/leakfree/shap_importance.json`](artifacts/leakfree/shap_importance.json) e [`artifacts/interpretability_report.json`](artifacts/interpretability_report.json).
+4. ✅ **Calibração e limiar no próprio teste.** O notebook 04 ajustou a calibração em 20% do teste e escolheu o limiar nos outros 80%, onde mediu as métricas. Agora as duas coisas usam só a validação, que vem antes do teste.
+5. ✅ **Validação cruzada do Optuna × teste.** O melhor trial do XGBoost no Optuna teve PR-AUC média de 0,196 nas 5 dobras, contra 0,389 no teste. `scripts/explain_cv_gap.py` refez essa validação cruzada com as mesmas features e chegou a 0,193. A média esconde dobras muito diferentes: 0,007 · 0,023 · 0,264 · 0,294 · 0,376 ([`cv_gap.json`](artifacts/leakfree/cv_gap.json)). As duas primeiras dobras treinam com 147 e 425 lavagens, e a segunda para logo na primeira árvore. A última dobra, que treina com 3,4 milhões de transações, dá 0,376, perto do teste. Some a isso a cauda, que só existe no teste.
+6. ✅ **API, Docker, drift e robustez.** Ver [Limitações](#limitações). O drift foi corrigido: `AMLMonitor.set_reference(X_treino)` passa a comparar cada lote com a distribuição do treino (PSI, índice de estabilidade de população).
+
+**Como a correção funciona** (`src/features/leakage_safe.py`):
+
+- Contagens e frequência de banco são "aprendidas" só no treino e aplicadas à validação e ao teste. Conta que só aparece depois do treino recebe 0.
+- A média e o desvio dos padrões de lavagem usam só padrões até o fim do treino.
+- As janelas de 7 e 30 dias e das últimas 3 transações só olham o passado da conta (já era assim antes).
+- Timestamp e IDs saem das features. Ficam 38 das 44.
+
+**Quanto pesava o vazamento.** O mesmo código, com e sem vazamento, no mesmo teste:
+
+| Variante | Features | Treino | PR-AUC | ROC-AUC | Precisão top 100 | Recall a 5% FP |
+|---|---|---|---|---|---|---|
+| Versão anterior (artefato salvo) | com vazamento | 80% | 0,389 | 0,953 | 0,98 | 0,81 |
+| Reprodução da versão anterior (`old_repro`) | com vazamento | 80% | 0,395 | 0,948 | 0,99 | 0,81 |
+| Só sem o vazamento (`safe_80`) | sem vazamento | 80% | 0,114 | 0,849 | 0,92 | 0,46 |
+| Com vazamento, protocolo novo (`leaky_70`) | com vazamento | 70% + validação | 0,338 | 0,945 | 0,98 | 0,75 |
+| **Modelo atual (`safe`)** | sem vazamento | 70% + validação | **0,090** | 0,823 | 0,81 | 0,42 |
+
+A reprodução bate com o artefato antigo (0,395 × 0,389), então o pipeline foi reconstruído com fidelidade. Mudando só as features, a PR-AUC cai de 0,395 para 0,114. O modelo atual usa 70% para treinar, porque precisa de uma validação antes do teste para calibrar e escolher o limiar. Por isso fica abaixo do `safe_80`.
+
+**Testes que reprovam se o vazamento voltar** (`tests/test_leakage.py`, 9 testes). Eles foram rodados contra quatro versões sabotadas do código: contagens com a base inteira (4 falhas), padrões com todos os rótulos (1 falha), janelas olhando o futuro (1 falha) e timestamp de volta (7 falhas).
 
 ### Sobre a comparação com GNN
 
@@ -34,25 +74,30 @@ Por isso o projeto não traz comparação com GNN.
 
 ### Outros artefatos com números diferentes
 
-A pasta `artifacts/` guarda saídas de várias rodadas. Alguns arquivos mostram outros valores para o XGBoost:
+A pasta `artifacts/` guarda saídas de várias rodadas. Valem só os arquivos de `artifacts/leakfree/`, o model card e o `interpretability_report.json`.
 
 | Arquivo | PR-AUC | Situação |
 |---|---|---|
-| `competition_results.json` | 0,389 | Fonte do README. Bate com as previsões salvas em `tabular_predictions.csv`. |
-| `final_evaluation_results.json` | 0,219 | Outro XGBoost (`n_estimators=200`) no mesmo teste. As previsões não foram salvas e o notebook que gerou o arquivo não está no repositório, então não dá para recalcular. |
-| `calibration_results.json` | 0,369 | XGBoost calibrado (notebook 04), avaliado em 812.535 transações, não no teste completo. |
+| `competition_results.json`, `tabular_predictions.csv` | 0,389 | Versão anterior, com vazamento. Mantidos como o "antes" da tabela. |
+| `final_evaluation_results.json` | 0,219 | Outro XGBoost (`n_estimators=200`). As previsões não foram salvas, não dá para recalcular. |
+| `calibration_results.json`, `calibrated_predictions.csv` | 0,369 | Calibração e limiar ajustados no próprio teste. Inválido. |
+| `feature_importance_shap.csv`, `shap_plots/` | — | SHAP do modelo refeito sobre a tabela de contas. Inválido. |
+| `robustness_report.json` | — | Vazio: os ataques não acharam as features (`attacked_features: []`). |
+| `error_analysis_report.json`, `feature_importance.csv` | — | Do modelo com vazamento. |
 
-O model card antigo dizia PR-AUC = 0,509. Esse valor não aparece em nenhum outro artefato e foi removido.
+Os notebooks 03, 04 e 05 ficam como registro histórico, com um aviso no topo. Eles não rodam mais: o arquivo de features que leem não está no repositório.
 
 ## Estrutura
 
 ```
 entrypoints/   API (FastAPI), linha de comando (Typer) e processamento em lote
 src/           código do pipeline: dados, features, modelo, monitoramento
+               src/features/leakage_safe.py: features sem vazamento
 notebooks/     01 EDA · 02 GNN · 03 competição de modelos · 04 calibração · 05 SHAP · 06 robustez · 07 resumo
-artifacts/     métricas, gráficos e previsões das rodadas
+artifacts/     métricas, gráficos e previsões das rodadas (artifacts/leakfree/: modelo atual)
 benchmark/     código da reprodução Multi-GNN
-scripts/       recompute_metrics.py: recalcula as métricas do README
+scripts/       train_leakfree.py (treino e avaliação) · recompute_metrics.py (confere os números)
+               explain_cv_gap.py (validação cruzada antiga refeita)
 tests/         testes com pytest
 ```
 
@@ -68,9 +113,20 @@ Os testes da API e do lote treinam antes um XGBoost pequeno com dados sintético
 Recalcular as métricas do README a partir das previsões salvas:
 
 ```bash
-git lfs pull --include="artifacts/tabular_predictions.csv"
+git lfs pull --include="artifacts/tabular_predictions.csv"   # só para a coluna "antes"
 python scripts/recompute_metrics.py
 ```
+
+Treinar de novo (base bruta no Git LFS, cerca de 50 minutos com 12 núcleos e 16 GB de RAM):
+
+```bash
+git lfs pull --include="data/raw/HI-Small_Trans.csv"
+python scripts/train_leakfree.py            # todas as variantes da tabela
+python scripts/train_leakfree.py --variants safe
+python scripts/explain_cv_gap.py           # validação cruzada antiga refeita
+```
+
+O modelo treinado fica em `models/leakfree_xgb.pkl` (fora do git, cerca de 20 MB).
 
 API com Docker:
 
@@ -101,7 +157,13 @@ GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/gaab-braga/aml-transaction-mo
 
 - Uma única divisão temporal de teste. Não há medição em produção.
 - Base sintética. O desempenho em dados reais não foi medido.
-- A precisão cai com o volume de alertas: 0,98 nos 100 primeiros, 0,84 nos 500, 0,606 nos 1.000 (`competition_results.json`).
+- ❓ A PR-AUC cai de 0,147 na validação para 0,090 no teste (0,077 sem a cauda). A causa não foi isolada. Contas novas não explicam: a fatia de lavagens com conta de origem nunca vista no treino é a mesma nos dois (cerca de 6%).
+- 🔶 Os hiperparâmetros são os da versão anterior, achados pelo Optuna com features vazadas. Uma busca nova, só com a validação, pode mudar os números.
+- 🔶 As contagens poderiam ser calculadas até o momento de cada transação, em vez de paradas no fim do treino. Isso é permitido (só usa o passado) e talvez recupere parte do desempenho. Não foi testado.
+- A API recebe 5 campos (`amount`, `payment_format`, `hour`, `day_of_week`, `transaction_count`) e não calcula as 38 features do modelo atual. O modelo sem vazamento não é servido pela API.
+- A imagem Docker não traz modelo.
+- `artifacts/robustness_report.json` está vazio (ver tabela acima). A robustez do modelo atual não foi avaliada.
+- O SHAP usa 3.000 transações aleatórias do teste e as 1.797 lavagens, não o teste inteiro.
 
 ## Licença
 

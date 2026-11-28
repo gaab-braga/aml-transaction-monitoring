@@ -1,0 +1,57 @@
+{
+  "description": "CV do notebook 03 refeita com as features antigas (com vazamento) e os hiperparâmetros do modelo antigo.",
+  "optuna_best_cv_pr_auc_xgboost_notebook03": 0.196,
+  "folds": [
+    {
+      "fold": 0,
+      "train_rows": 677113,
+      "train_positives": 147,
+      "val_first_timestamp": "2022-09-01 10:57:00",
+      "val_last_timestamp": "2022-09-02 07:15:00",
+      "val_positive_rate": 0.00041056783895107303,
+      "n_trees_after_early_stopping": 186,
+      "val_pr_auc": 0.007307154096443284
+    },
+    {
+      "fold": 1,
+      "train_rows": 1354224,
+      "train_positives": 425,
+      "val_first_timestamp": "2022-09-02 07:15:00",
+      "val_last_timestamp": "2022-09-03 18:25:00",
+      "val_positive_rate": 0.0009245160690049342,
+      "n_trees_after_early_stopping": 1,
+      "val_pr_auc": 0.023499815676601143
+    },
+    {
+      "fold": 2,
+      "train_rows": 2031335,
+      "train_positives": 1051,
+      "val_first_timestamp": "2022-09-03 18:25:00",
+      "val_last_timestamp": "2022-09-05 20:59:00",
+      "val_positive_rate": 0.001345421947066286,
+      "n_trees_after_early_stopping": 474,
+      "val_pr_auc": 0.26443774240467893
+    },
+    {
+      "fold": 3,
+      "train_rows": 2708446,
+      "train_positives": 1962,
+      "val_first_timestamp": "2022-09-05 20:59:00",
+      "val_last_timestamp": "2022-09-07 06:15:00",
+      "val_positive_rate": 0.0009850674409365673,
+      "n_trees_after_early_stopping": 328,
+      "val_pr_auc": 0.293974381941774
+    },
+    {
+      "fold": 4,
+      "train_rows": 3385557,
+      "train_positives": 2629,
+      "val_first_timestamp": "2022-09-07 06:15:00",
+      "val_last_timestamp": "2022-09-08 16:12:00",
+      "val_positive_rate": 0.001109123910259913,
+      "n_trees_after_early_stopping": 755,
+      "val_pr_auc": 0.3756190010310617
+    }
+  ],
+  "mean_val_pr_auc": 0.1929676190301118
+}

@@ -17,13 +17,39 @@ logger = setup_logger(__name__)
 class AMLMonitor:
     """Monitor model performance and data quality in production."""
     
-    def __init__(self):
+    def __init__(self, reference=None):
         self.metrics_history = []
         self.alert_history = []
         self.metrics_file = Path('logs/metrics_history.json')
         self.alerts_file = Path('logs/alerts_history.json')
         self.metrics_file.parent.mkdir(parents=True, exist_ok=True)
-        
+        self.reference = None
+        if reference is not None:
+            self.set_reference(reference)
+
+    def set_reference(self, features, bins=10):
+        """
+        Guarda a distribuição de referência (as features do treino) para o drift.
+
+        Para cada coluna numérica, corta a referência em `bins` faixas com a mesma
+        quantidade de linhas (quantis) e guarda a fatia de cada faixa.
+        """
+        self.reference = {}
+        for col in features.select_dtypes(include=[np.number]).columns:
+            data = features[col].dropna().to_numpy(dtype=float)
+            if len(data) < 10:
+                continue
+            edges = np.unique(np.quantile(data, np.linspace(0, 1, bins + 1)))
+            if len(edges) < 2:
+                continue  # coluna constante na referência
+            self.reference[col] = (edges, self._bin_shares(data, edges))
+
+    @staticmethod
+    def _bin_shares(data, edges):
+        inner = edges[1:-1]
+        counts = np.bincount(np.searchsorted(inner, data, side='right'), minlength=len(edges) - 1)
+        return counts / max(len(data), 1)
+
     def collect_metrics(self, y_true, y_pred_proba, features, latency_ms):
         """
         Collect production metrics.
@@ -74,7 +100,20 @@ class AMLMonitor:
         return metrics
     
     def calculate_drift_score(self, features):
-        """Calculate data drift score."""
+        """
+        Calculate data drift score.
+
+        Com referência do treino (`set_reference`): média do PSI (Population
+        Stability Index) das colunas. PSI compara a fatia de linhas em cada faixa
+        da referência com a fatia atual; perto de 0 = mesma distribuição. Regra
+        usual: < 0,1 estável, 0,1 a 0,25 atenção, > 0,25 mudou.
+
+        Sem referência: mantém a medida antiga (|média| / desvio do próprio lote),
+        que não compara com o treino e por isso não mede drift de verdade.
+        """
+        if self.reference:
+            return self._psi_against_reference(features)
+        logger.warning("Drift sem referência do treino: chame set_reference(X_treino)")
         try:
             drift_scores = []
             for col in features.select_dtypes(include=[np.number]).columns[:10]:
@@ -89,7 +128,20 @@ class AMLMonitor:
         except Exception as e:
             logger.warning(f"Drift calculation error: {e}")
             return 0.0
-    
+
+    def _psi_against_reference(self, features, eps=1e-4):
+        scores = []
+        for col, (edges, expected) in self.reference.items():
+            if col not in features.columns:
+                continue
+            data = features[col].dropna().to_numpy(dtype=float)
+            if len(data) == 0:
+                continue
+            actual = self._bin_shares(data, edges)
+            e, a = np.clip(expected, eps, None), np.clip(actual, eps, None)
+            scores.append(float(np.sum((a - e) * np.log(a / e))))
+        return float(np.mean(scores)) if scores else 0.0
+
     def check_alerts(self, metrics):
         """Check if metrics violate thresholds."""
         alerts = []

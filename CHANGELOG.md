@@ -8,13 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Nothing yet
+- `src/features/leakage_safe.py`: features sem vazamento de dados (contagens aprendidas só no treino, janelas que só olham o passado, sem IDs nem timestamp).
+- `scripts/train_leakfree.py`: treino com divisão temporal treino/validação/teste (70/10/20), calibração e limiar escolhidos na validação, SHAP refeito e comparação com o pipeline antigo.
+- `artifacts/leakfree/`: previsões do teste, métricas e SHAP do modelo sem vazamento.
+- `tests/test_leakage.py` (9 testes) e `tests/test_drift_reference.py` (3 testes).
+- `AMLMonitor.set_reference`: drift medido por PSI contra a distribuição do treino.
 
 ### Changed
-- Nothing yet
+- `scripts/recompute_metrics.py` recalcula antes × depois, com e sem a cauda do teste.
+- `artifacts/interpretability_report.json` substituído pelo SHAP do modelo sem vazamento.
+- `artifacts/model_card.json` e README com as métricas novas.
+- Aviso de vazamento no topo dos notebooks 03, 04 e 05.
 
 ### Fixed
-- Nothing yet
+- Vazamento de dados: contagens de grau, frequência de banco e estatísticas dos padrões de lavagem eram calculadas com a base inteira (inclusive o teste); `timestamp` e IDs de banco eram features; calibração e limiar eram ajustados no próprio teste.
 
 ## [1.0.0] - 2025-11-06
 

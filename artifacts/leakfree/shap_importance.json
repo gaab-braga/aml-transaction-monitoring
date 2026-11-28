@@ -1,0 +1,197 @@
+{
+  "method": "xgboost pred_contribs (TreeSHAP exato)",
+  "sample_random_test": 3000,
+  "sample_test_positives": 1797,
+  "features": [
+    {
+      "feature": "account_in_degree",
+      "mean_abs_shap_random_test": 1.6044474840164185,
+      "mean_abs_shap_test_positives": 1.5923084020614624
+    },
+    {
+      "feature": "to_bank_frequency",
+      "mean_abs_shap_random_test": 1.470038890838623,
+      "mean_abs_shap_test_positives": 1.3393261432647705
+    },
+    {
+      "feature": "account_out_degree",
+      "mean_abs_shap_random_test": 1.2380595207214355,
+      "mean_abs_shap_test_positives": 1.30592679977417
+    },
+    {
+      "feature": "from_bank_frequency",
+      "mean_abs_shap_random_test": 1.1964315176010132,
+      "mean_abs_shap_test_positives": 1.0682858228683472
+    },
+    {
+      "feature": "degree_ratio",
+      "mean_abs_shap_random_test": 1.1422566175460815,
+      "mean_abs_shap_test_positives": 0.8060734868049622
+    },
+    {
+      "feature": "fan_in_degree",
+      "mean_abs_shap_random_test": 1.1109312772750854,
+      "mean_abs_shap_test_positives": 1.6506844758987427
+    },
+    {
+      "feature": "amount_cv_3",
+      "mean_abs_shap_random_test": 1.0186560153961182,
+      "mean_abs_shap_test_positives": 0.9050610065460205
+    },
+    {
+      "feature": "source_amount_sum_7d",
+      "mean_abs_shap_random_test": 0.8900647163391113,
+      "mean_abs_shap_test_positives": 0.996057391166687
+    },
+    {
+      "feature": "hour",
+      "mean_abs_shap_random_test": 0.8883031606674194,
+      "mean_abs_shap_test_positives": 0.8963030576705933
+    },
+    {
+      "feature": "source_degree",
+      "mean_abs_shap_random_test": 0.7827460169792175,
+      "mean_abs_shap_test_positives": 0.8514137268066406
+    },
+    {
+      "feature": "rolling_amount_mean_3",
+      "mean_abs_shap_random_test": 0.7142734527587891,
+      "mean_abs_shap_test_positives": 0.5285320281982422
+    },
+    {
+      "feature": "source_amount_std_7d",
+      "mean_abs_shap_random_test": 0.6376142501831055,
+      "mean_abs_shap_test_positives": 0.612162172794342
+    },
+    {
+      "feature": "source_amount_mean_7d",
+      "mean_abs_shap_random_test": 0.5996310710906982,
+      "mean_abs_shap_test_positives": 0.7704792618751526
+    },
+    {
+      "feature": "source_out_degree",
+      "mean_abs_shap_random_test": 0.5974070429801941,
+      "mean_abs_shap_test_positives": 1.2800785303115845
+    },
+    {
+      "feature": "rolling_amount_std_3",
+      "mean_abs_shap_random_test": 0.5962610840797424,
+      "mean_abs_shap_test_positives": 0.4663145840167999
+    },
+    {
+      "feature": "source_in_degree",
+      "mean_abs_shap_random_test": 0.5131178498268127,
+      "mean_abs_shap_test_positives": 0.4061385691165924
+    },
+    {
+      "feature": "amount_received",
+      "mean_abs_shap_random_test": 0.3800395429134369,
+      "mean_abs_shap_test_positives": 0.18737100064754486
+    },
+    {
+      "feature": "amount_zscore_stack",
+      "mean_abs_shap_random_test": 0.29585233330726624,
+      "mean_abs_shap_test_positives": 0.154815211892128
+    },
+    {
+      "feature": "amount_similarity_unknown",
+      "mean_abs_shap_random_test": 0.22884389758110046,
+      "mean_abs_shap_test_positives": 0.12948660552501678
+    },
+    {
+      "feature": "amount_similarity_cycle",
+      "mean_abs_shap_random_test": 0.2257414609193802,
+      "mean_abs_shap_test_positives": 0.29416990280151367
+    },
+    {
+      "feature": "amount_pattern_similarity_mean",
+      "mean_abs_shap_random_test": 0.22509706020355225,
+      "mean_abs_shap_test_positives": 0.2632056772708893
+    },
+    {
+      "feature": "amount_similarity_stack",
+      "mean_abs_shap_random_test": 0.21358110010623932,
+      "mean_abs_shap_test_positives": 0.2485981285572052
+    },
+    {
+      "feature": "amount_zscore_cycle",
+      "mean_abs_shap_random_test": 0.20034919679164886,
+      "mean_abs_shap_test_positives": 0.09421498328447342
+    },
+    {
+      "feature": "amount",
+      "mean_abs_shap_random_test": 0.1720704585313797,
+      "mean_abs_shap_test_positives": 0.16997472941875458
+    },
+    {
+      "feature": "amount_zscore_gather-scatter",
+      "mean_abs_shap_random_test": 0.1643836498260498,
+      "mean_abs_shap_test_positives": 0.11959528177976608
+    },
+    {
+      "feature": "amount_similarity_gather-scatter",
+      "mean_abs_shap_random_test": 0.14501352608203888,
+      "mean_abs_shap_test_positives": 0.12995831668376923
+    },
+    {
+      "feature": "amount_zscore_fan-out",
+      "mean_abs_shap_random_test": 0.1373693197965622,
+      "mean_abs_shap_test_positives": 0.09144477546215057
+    },
+    {
+      "feature": "amount_similarity_fan-out",
+      "mean_abs_shap_random_test": 0.09908827394247055,
+      "mean_abs_shap_test_positives": 0.08745221048593521
+    },
+    {
+      "feature": "amount_zscore_unknown",
+      "mean_abs_shap_random_test": 0.0948915109038353,
+      "mean_abs_shap_test_positives": 0.09226655960083008
+    },
+    {
+      "feature": "source_degree_centrality",
+      "mean_abs_shap_random_test": 0.08274222165346146,
+      "mean_abs_shap_test_positives": 0.07488316297531128
+    },
+    {
+      "feature": "amount_pattern_similarity_max",
+      "mean_abs_shap_random_test": 0.07243863493204117,
+      "mean_abs_shap_test_positives": 0.09293167293071747
+    },
+    {
+      "feature": "source_amount_mean_30d",
+      "mean_abs_shap_random_test": 0.05043955147266388,
+      "mean_abs_shap_test_positives": 0.04624989628791809
+    },
+    {
+      "feature": "account_degree_centrality",
+      "mean_abs_shap_random_test": 0.0442722886800766,
+      "mean_abs_shap_test_positives": 0.047392431646585464
+    },
+    {
+      "feature": "source_amount_std_30d",
+      "mean_abs_shap_random_test": 0.0395190455019474,
+      "mean_abs_shap_test_positives": 0.03459681570529938
+    },
+    {
+      "feature": "source_amount_sum_30d",
+      "mean_abs_shap_random_test": 0.03585933521389961,
+      "mean_abs_shap_test_positives": 0.037441302090883255
+    },
+    {
+      "feature": "source_out_degree_centrality",
+      "mean_abs_shap_random_test": 0.026488622650504112,
+      "mean_abs_shap_test_positives": 0.06574629247188568
+    },
+    {
+      "feature": "source_in_degree_centrality",
+      "mean_abs_shap_random_test": 0.019152475520968437,
+      "mean_abs_shap_test_positives": 0.017740825191140175
+    },
+    {
+      "feature": "fan_out_degree",
+      "mean_abs_shap_random_test": 0.0007705222815275192,
+      "mean_abs_shap_test_positives": 0.0009419532725587487
+    }
+  ]
+}
